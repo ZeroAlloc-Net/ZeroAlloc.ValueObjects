@@ -45,16 +45,6 @@ jobs:
           global-json-file: global.json
           dotnet-version: 11.0.x
 
-      - name: Restore tools
-        run: dotnet tool restore
-
-      - name: Calculate version
-        id: gitversion
-        run: |
-          version=$(dotnet dotnet-gitversion /output json /showvariable SemVer)
-          echo "semver=$version" >> $GITHUB_OUTPUT
-          echo "Calculated version: $version"
-
       - name: Restore
         run: dotnet restore ZeroAlloc.ValueObjects.slnx
 

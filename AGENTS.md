@@ -31,7 +31,6 @@ be installed. The generator stays on `netstandard2.0`, as Roslyn requires.
 CI `build` job in `.github/workflows/ci.yml`:
 
 ```bash
-dotnet tool restore
 dotnet restore ZeroAlloc.ValueObjects.slnx
 dotnet build ZeroAlloc.ValueObjects.slnx --configuration Release --no-restore
 dotnet test ZeroAlloc.ValueObjects.slnx --configuration Release --no-build --verbosity normal --logger "trx;LogFilePrefix=test-results" --collect "XPlat Code Coverage" --settings coverage.runsettings --results-directory TestResults
