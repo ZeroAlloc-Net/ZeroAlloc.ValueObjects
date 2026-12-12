@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.2](https://github.com/ZeroAlloc-Net/ZeroAlloc.ValueObjects/compare/v3.0.1...v3.0.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** split .NET runtime packages per target framework ([58b99ad](https://github.com/ZeroAlloc-Net/ZeroAlloc.ValueObjects/commit/58b99adf36bb47b5f0789d2912ecf6a61511070e))
+
 ## [3.0.1](https://github.com/ZeroAlloc-Net/ZeroAlloc.ValueObjects/compare/v3.0.0...v3.0.1) (2026-11-23)
 
 
