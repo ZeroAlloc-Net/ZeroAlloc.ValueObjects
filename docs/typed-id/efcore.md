@@ -19,7 +19,7 @@ The `ZeroAlloc.ValueObjects.EfCore` package provides a generic `TypedIdValueConv
 dotnet add package ZeroAlloc.ValueObjects.EfCore
 ```
 
-The adapter depends on `Microsoft.EntityFrameworkCore` 9.0.23 or later and is tested against EF Core 10. Pair it with your provider of choice (`Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.SqlServer`, etc.).
+The adapter depends on `Microsoft.EntityFrameworkCore` 10.0.16 or later, on both `net10.0` and `net11.0`, and is tested against EF Core 10 and 11. Pair it with your provider of choice (`Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.SqlServer`, etc.).
 
 ## Register the converters
 

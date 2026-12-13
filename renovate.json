@@ -41,6 +41,13 @@
       "allowedVersions": "<5.1"
     },
     {
+      "description": "Hold the EfCore adapter on EF Core 10: both targets compile against it, and the Npgsql EF provider 10.x caps EF Core below 11. Revisit with the next framework change.",
+      "matchFileNames": ["src/ZeroAlloc.ValueObjects.EfCore/ZeroAlloc.ValueObjects.EfCore.csproj"],
+      "matchPackagePrefixes": ["Microsoft.EntityFrameworkCore"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
       "description": "Group GitHub Actions",
       "matchManagers": ["github-actions"],
       "groupName": "GitHub Actions"
