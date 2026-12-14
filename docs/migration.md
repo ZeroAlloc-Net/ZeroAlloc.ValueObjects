@@ -2,11 +2,15 @@
 id: migration
 title: Migration Guide
 slug: /docs/migration
-description: Upgrading from 2.x to 3.0, and migrating from CSharpFunctionalExtensions.ValueObject or from manual equality implementations.
+description: Upgrading from 3.x to 4.0 and from 2.x to 3.0, and migrating from CSharpFunctionalExtensions.ValueObject or from manual equality implementations.
 sidebar_position: 11
 ---
 
 # Migration Guide
+
+## From 3.x to 4.0
+
+- **`ZeroAlloc.ValueObjects.EfCore` depends on Microsoft.EntityFrameworkCore 10.0.16 or later**, on both `net10.0` and `net11.0`. 3.x depended on 9.0.23. An app that references Microsoft.EntityFrameworkCore, or a provider package that pins it, at a lower version gets NU1605 on restore: raise that reference to 10.0.16 or later. Nothing else changes; the other packages and the generated code are the same as in 3.x.
 
 ## From 2.x to 3.0
 
