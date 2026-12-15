@@ -8,8 +8,13 @@
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <PackageTags>valueobject;typedid;efcore;sourcegenerator;zeroalloc</PackageTags>
   </PropertyGroup>
+  <!-- Both targets compile against EF Core 10. EF Core 9 went out of support with .NET 9, and a direct
+       reference resolves to its floor, so a 9.0 floor left the adapter untested against the EF Core
+       an app on net10.0 resolves. net11.0 stays on EF Core 10 too: the Npgsql EF provider 10.x caps
+       Microsoft.EntityFrameworkCore below 11, so an EF Core 11 floor would stop a net11.0 app on that
+       provider from restoring. This matches ZeroAlloc.Outbox.EfCore and ZeroAlloc.Saga.EfCore. -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.23" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
     <ProjectReference Include="..\ZeroAlloc.ValueObjects\ZeroAlloc.ValueObjects.csproj" />
   </ItemGroup>
 </Project>
