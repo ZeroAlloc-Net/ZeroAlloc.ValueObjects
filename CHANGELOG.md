@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.0.0](https://github.com/ZeroAlloc-Net/ZeroAlloc.ValueObjects/compare/v3.0.2...v4.0.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **efcore:** ZeroAlloc.ValueObjects.EfCore requires Microsoft.EntityFrameworkCore 10.0.16 or later. An app that pins a lower version directly gets NU1605 on restore and has to raise the pin. The migration guide has the step.
+
+### Bug Fixes
+
+* **efcore:** depend on EF Core 10.0.16 on both targets ([d16d4de](https://github.com/ZeroAlloc-Net/ZeroAlloc.ValueObjects/commit/d16d4de8f5636c890b5b91e01d63caabed0279df)), refs [#327](https://github.com/ZeroAlloc-Net/ZeroAlloc.ValueObjects/issues/327)
+
 ## [3.0.2](https://github.com/ZeroAlloc-Net/ZeroAlloc.ValueObjects/compare/v3.0.1...v3.0.2) (2026-12-12)
 
 
