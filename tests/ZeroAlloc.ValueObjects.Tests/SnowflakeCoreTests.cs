@@ -90,27 +90,33 @@ public sealed class SnowflakeCoreTests
             Assert.Throws<TypedIdException>(() => SnowflakeCore.Next(1));
 
             SnowflakeCore.MaxSpinWaitMs = 500;
-            Exception? thrown = null;
-            var waiter = new Thread(() => thrown = Record.Exception(() => SnowflakeCore.Next(1)));
-            waiter.Start();
-
             int samples = 0;
             int sleeping = 0;
-            while (waiter.IsAlive)
-            {
-                var state = waiter.ThreadState;
-                if (state.HasFlag(System.Threading.ThreadState.Stopped))
-                    break;
 
-                samples++;
-                if (state.HasFlag(System.Threading.ThreadState.WaitSleepJoin))
-                    sleeping++;
-                Thread.Sleep(1);
+            // A starved runner can leave this thread unscheduled for a whole wait, so wait again
+            // until there are enough samples to judge.
+            while (samples < 20)
+            {
+                Exception? thrown = null;
+                var waiter = new Thread(() => thrown = Record.Exception(() => SnowflakeCore.Next(1)));
+                waiter.Start();
+
+                while (waiter.IsAlive)
+                {
+                    var state = waiter.ThreadState;
+                    if (state.HasFlag(System.Threading.ThreadState.Stopped))
+                        break;
+
+                    samples++;
+                    if (state.HasFlag(System.Threading.ThreadState.WaitSleepJoin))
+                        sleeping++;
+                    Thread.Sleep(1);
+                }
+
+                waiter.Join();
+                Assert.IsType<TypedIdException>(thrown);
             }
 
-            waiter.Join();
-
-            Assert.IsType<TypedIdException>(thrown);
             // A sleeping wait is asleep in nearly every sample. Half leaves room for a stray
             // runtime lock.
             Assert.True(sleeping * 2 <= samples, $"Asleep in {sleeping} of {samples} samples");
