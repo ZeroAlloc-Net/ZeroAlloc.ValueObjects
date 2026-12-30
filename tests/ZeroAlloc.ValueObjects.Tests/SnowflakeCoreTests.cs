@@ -11,6 +11,12 @@ namespace ZeroAlloc.ValueObjects.Tests;
 [Collection("SnowflakeStatics")]
 public sealed class SnowflakeCoreTests
 {
+    private static readonly FieldInfo s_stateField = typeof(SnowflakeCore)
+        .GetField("_state", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+    private static long NowSinceEpoch() =>
+        DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 1577836800000L;
+
     [Fact]
     public void Next_WithWorkerId_PacksWorkerIntoBits()
     {
@@ -47,25 +53,79 @@ public sealed class SnowflakeCoreTests
     [Fact]
     public void Next_SequenceExhausted_ResumesInTheNextMillisecond()
     {
-        // 100 ms worth of ids at the full 4096-per-ms rate, so a fast machine exhausts the
-        // sequence in most milliseconds. The wait for the next millisecond used to end in
-        // Thread.Sleep(1), which lasts a whole 15.6 ms timer tick on Windows: ids then
-        // jumped about 15 ms at each exhaustion. The median jump ignores the odd one a
-        // preempted thread causes.
-        const int count = 409_600;
-        var ms = new long[count];
-        for (int i = 0; i < count; i++)
-            ms[i] = SnowflakeCore.Next(1) >> 22;
-
-        var gaps = new List<long>();
-        for (int i = 1; i < count; i++)
+        var originalState = (long)s_stateField.GetValue(null)!;
+        try
         {
-            if (ms[i] != ms[i - 1])
-                gaps.Add(ms[i] - ms[i - 1]);
-        }
+            // A full sequence slightly ahead of the clock, so Next has to wait for the clock.
+            long lastMs = NowSinceEpoch() + 20;
+            s_stateField.SetValue(null, (lastMs << 12) | 4095L);
 
-        gaps.Sort();
-        Assert.True(gaps[gaps.Count / 2] <= 2, $"Median millisecond gap {gaps[gaps.Count / 2]}");
+            var id = SnowflakeCore.Next(1);
+
+            Assert.True(id >> 22 > lastMs, $"Id stayed in millisecond {id >> 22}, exhausted {lastMs}");
+            Assert.Equal(0L, id & 4095L);
+        }
+        finally
+        {
+            s_stateField.SetValue(null, originalState);
+        }
+    }
+
+    [Fact]
+    public void Next_SequenceExhausted_WaitsWithoutSleeping()
+    {
+        // The wait used to end in Thread.Sleep(1), which lasts a whole 15.6 ms timer tick on
+        // Windows. A sleeping thread reports WaitSleepJoin, one that spins or yields does not,
+        // however little CPU it gets. So sample the waiting thread's state instead of timing
+        // the wait.
+        var originalState = (long)s_stateField.GetValue(null)!;
+        var originalBudget = SnowflakeCore.MaxSpinWaitMs;
+        try
+        {
+            // An hour ahead with a full sequence: Next waits until the budget runs out.
+            s_stateField.SetValue(null, ((NowSinceEpoch() + 3_600_000L) << 12) | 4095L);
+
+            // Run the path once first, so class loading and JIT are not sampled.
+            SnowflakeCore.MaxSpinWaitMs = 1;
+            Assert.Throws<TypedIdException>(() => SnowflakeCore.Next(1));
+
+            SnowflakeCore.MaxSpinWaitMs = 500;
+            int samples = 0;
+            int sleeping = 0;
+
+            // A starved runner can leave this thread unscheduled for a whole wait, so wait again
+            // until there are enough samples to judge.
+            while (samples < 20)
+            {
+                Exception? thrown = null;
+                var waiter = new Thread(() => thrown = Record.Exception(() => SnowflakeCore.Next(1)));
+                waiter.Start();
+
+                while (waiter.IsAlive)
+                {
+                    var state = waiter.ThreadState;
+                    if (state.HasFlag(System.Threading.ThreadState.Stopped))
+                        break;
+
+                    samples++;
+                    if (state.HasFlag(System.Threading.ThreadState.WaitSleepJoin))
+                        sleeping++;
+                    Thread.Sleep(1);
+                }
+
+                waiter.Join();
+                Assert.IsType<TypedIdException>(thrown);
+            }
+
+            // A sleeping wait is asleep in nearly every sample. Half leaves room for a stray
+            // runtime lock.
+            Assert.True(sleeping * 2 <= samples, $"Asleep in {sleeping} of {samples} samples");
+        }
+        finally
+        {
+            SnowflakeCore.MaxSpinWaitMs = originalBudget;
+            s_stateField.SetValue(null, originalState);
+        }
     }
 
     [Fact]
@@ -74,17 +134,14 @@ public sealed class SnowflakeCoreTests
         // Simulate the sequence-exhaustion branch by seeding _state with a far-future
         // timestamp and a full sequence counter, so every call takes the bounded-spin
         // branch and exceeds a tiny budget.
-        var stateField = typeof(SnowflakeCore)
-            .GetField("_state", BindingFlags.NonPublic | BindingFlags.Static)!;
-        var originalState = (long)stateField.GetValue(null)!;
+        var originalState = (long)s_stateField.GetValue(null)!;
         var originalBudget = SnowflakeCore.MaxSpinWaitMs;
         try
         {
             // lastMs one hour in the future (relative to epoch), lastSeq = MaxSequence (4095).
-            long futureMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-                            - 1577836800000L + 3_600_000L;
+            long futureMs = NowSinceEpoch() + 3_600_000L;
             long packed = (futureMs << 12) | 4095L;
-            stateField.SetValue(null, packed);
+            s_stateField.SetValue(null, packed);
             SnowflakeCore.MaxSpinWaitMs = 25;
 
             var ex = Assert.Throws<TypedIdException>(() => SnowflakeCore.Next(1));
@@ -93,7 +150,7 @@ public sealed class SnowflakeCoreTests
         finally
         {
             SnowflakeCore.MaxSpinWaitMs = originalBudget;
-            stateField.SetValue(null, originalState);
+            s_stateField.SetValue(null, originalState);
         }
     }
 }
